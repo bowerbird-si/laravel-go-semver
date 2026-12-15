@@ -267,16 +267,63 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 	}
 
 	extraMessage := ""
-	quoted := regexp.QuoteMeta(version)
-	reBadAlias := regexp.MustCompile(` +as +` + quoted + `(?:@(?:` + stabilitiesRegexPattern + `))?$`)
-	reBadAliasee := regexp.MustCompile(`^` + quoted + `(?:@(?:` + stabilitiesRegexPattern + `))? +as +`)
-	if reBadAlias.MatchString(fullVersion) {
+	if matchesBadAlias(fullVersion, version) {
 		extraMessage = ` in "` + fullVersion + `", the alias must be an exact version`
-	} else if reBadAliasee.MatchString(fullVersion) {
+	} else if matchesBadAliasee(fullVersion, version) {
 		extraMessage = ` in "` + fullVersion + `", the alias source must be an exact version, if it is a branch name you should prefix it with dev-`
 	}
 
 	return "", newVersionError(`Invalid version string "` + origVersion + `"` + extraMessage)
+}
+
+func matchesBadAlias(fullVersion, version string) bool {
+	trimmed := trimExactStabilitySuffix(fullVersion)
+	if !strings.HasSuffix(trimmed, version) {
+		return false
+	}
+	prefix := trimmed[:len(trimmed)-len(version)]
+	// Expect " +as +" at the end of prefix.
+	i := len(prefix)
+	for i > 0 && prefix[i-1] == ' ' {
+		i--
+	}
+	if i == len(prefix) || i < 2 || prefix[i-2:i] != "as" {
+		return false
+	}
+	i -= 2
+	return i > 0 && prefix[i-1] == ' '
+}
+
+func matchesBadAliasee(fullVersion, version string) bool {
+	if !strings.HasPrefix(fullVersion, version) {
+		return false
+	}
+	rest := fullVersion[len(version):]
+	// Optional case-sensitive @(stable|RC|beta|alpha|dev)
+	for _, suf := range [...]string{"@stable", "@RC", "@beta", "@alpha", "@dev"} {
+		if strings.HasPrefix(rest, suf) {
+			rest = rest[len(suf):]
+			break
+		}
+	}
+	// Expect " +as +"
+	i := 0
+	for i < len(rest) && rest[i] == ' ' {
+		i++
+	}
+	if i == 0 || !strings.HasPrefix(rest[i:], "as ") {
+		return false
+	}
+	return true
+}
+
+func trimExactStabilitySuffix(s string) string {
+	for _, suf := range [...]string{"@stable", "@RC", "@beta", "@alpha", "@dev"} {
+		if strings.HasSuffix(s, suf) {
+			return s[:len(s)-len(suf)]
+		}
+	}
+	return s
 }
 
 // ParseNumericAliasPrefix extracts the numeric prefix from a numeric dev branch
