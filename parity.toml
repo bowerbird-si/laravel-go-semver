@@ -12,8 +12,8 @@ url = "https://github.com/composer/semver"
 [fixtures]
 # The fixtures come from their owner, the Rust port of composer/semver.
 # `scripts/kit parity sync` copies them into `path`; ability ids are shared.
-count = 542
-source = "github.com/bowerbird-si/laravel-rust-semver@877ef393ad3e840039649dc2d5b8a3909993bccb:conformance/fixtures"
+count = 576
+source = "github.com/bowerbird-si/laravel-rust-semver@5921ca9916ade5ac2f1ccf708270132e1a7cb0ce:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
@@ -517,5 +517,11 @@ upstream = "ConstraintInterface::compile($otherOperator)"
 status = "covered"
 core = false
 tests = [
+  "conformance_test.go::TestConformanceConstraints",
   "conformance_test.go::TestConstraintCompileExpressions",
+  "testdata/conformance/constraints.json#compile-match-all",
+  "testdata/conformance/constraints.json#compile-match-none",
+  "testdata/conformance/constraints.json#compile-eq-vs-eq",
+  "testdata/conformance/constraints.json#compile-eq-vs-ne",
+  "testdata/conformance/constraints.json#compile-eq-vs-lt",
 ]

@@ -722,6 +722,27 @@ func TestConformanceConstraints(t *testing.T) {
 					t.Errorf("MatchCompiled(%s, %q, %q) = %v, want %v", c, args.Operator, args.Version, got, want)
 				}
 
+			case "constraint.compile":
+				var args struct {
+					Constraint constraintSpec `json:"constraint"`
+					Operator   string         `json:"operator"`
+				}
+				if err := json.Unmarshal(tc.Args, &args); err != nil {
+					t.Fatal(err)
+				}
+				c := buildConstraintSpec(t, args.Constraint)
+				op, err := semver.ParseOperator(args.Operator)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var want string
+				if err := json.Unmarshal(tc.Out.OK, &want); err != nil {
+					t.Fatal(err)
+				}
+				if got := c.Compile(op); got != want {
+					t.Errorf("(%s).Compile(%q) = %q, want %q", c, args.Operator, got, want)
+				}
+
 			default:
 				t.Fatalf("unhandled fixture fn %q", tc.Fn)
 			}
