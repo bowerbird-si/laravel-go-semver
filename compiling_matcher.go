@@ -8,6 +8,10 @@ import (
 	"sync"
 )
 
+// memoLimit caps each memoization map. A map that reaches the limit is reset, so a long-running
+// process that evaluates untrusted constraints does not grow without bound.
+const memoLimit = 1024
+
 type matcherCacheKey struct {
 	operator   Operator
 	constraint string
@@ -70,6 +74,12 @@ func MatchCompiled(constraint ConstraintInterface, operator Operator, version st
 	res := checker(version, strings.HasPrefix(version, "dev-"))
 
 	matcherMu.Lock()
+	if len(matcherCheckers) >= memoLimit {
+		clear(matcherCheckers)
+	}
+	if len(matcherResults) >= memoLimit {
+		clear(matcherResults)
+	}
 	matcherCheckers[chkKey] = checker
 	matcherResults[resKey] = res
 	matcherMu.Unlock()

@@ -213,11 +213,11 @@ func (c *Constraint) SetPrettyString(prettyString string) {
 	c.prettyString = prettyString
 }
 
-// PrettyString returns the stored display string, or String() when empty.
+// PrettyString returns the stored display string, or String() when it is empty or "0".
 //
 // PHP equivalent: Constraint::getPrettyString().
 func (c *Constraint) PrettyString() string {
-	if c.prettyString != "" {
+	if c.prettyString != "" && c.prettyString != "0" {
 		return c.prettyString
 	}
 	return c.String()
@@ -267,7 +267,7 @@ func (c *Constraint) Compile(otherOperator Operator) string {
 		if otherOperator == OpNE {
 			return fmt.Sprintf(`$b || \version_compare($v, %s, '!=')`, exported)
 		}
-		return fmt.Sprintf(`!$b && \version_compare(%s, $v, '%s')`, exported, opToStr[otherOperator])
+		return fmt.Sprintf(`!$b && \version_compare(%s, $v, '%s')`, exported, otherOperator.String())
 	}
 
 	if c.operator == OpNE {
@@ -294,7 +294,7 @@ func (c *Constraint) Compile(otherOperator Operator) string {
 		return "true"
 	}
 
-	codeComparison := fmt.Sprintf(`\version_compare($v, %s, '%s')`, exported, opToStr[c.operator])
+	codeComparison := fmt.Sprintf(`\version_compare($v, %s, '%s')`, exported, c.operator.String())
 	if c.operator == OpLE && otherOperator == OpGT {
 		return fmt.Sprintf(`!$b && \version_compare($v, %s, '!=') && `, exported) + codeComparison
 	}

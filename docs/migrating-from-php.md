@@ -84,3 +84,9 @@ Error messages match PHP's text verbatim.
 - **Comparator stability suffix on `<` and `>=`:** `ParseConstraints(">=1.2.3b1")` appends `-dev` because the input has no hyphen before `b1` (`>= 1.2.3.0-beta1-dev`), matching `composer/semver`.
 - **Default branch sorting:** `Sort` and `Rsort` call `NormalizeDefaultBranch`, so `dev-master`, `dev-default`, and `dev-trunk` sort at `9999999-dev` above normal numeric versions while other `dev-*` branches sort below numeric versions.
 - **No `eval()` in `MatchCompiled`:** `MatchCompiled` compiles native Go closures while keeping the same match semantics and memoization cache. `ConstraintInterface.Compile` still generates the exact PHP expression string if you need it.
+
+## Differences from PHP
+
+One. `Sort` and `Rsort` keep versions that compare equal but are spelled differently, such as `1.0` and `01.0`, in input order. PHP ranks either of two such versions as the greater one, whichever side it is on, so its `usort` can order them the other way round. Versions that compare differently, and identical versions, sort as in PHP.
+
+Numbers wider than 64 bits saturate at `PHP_INT_MAX` in the `Comparator` functions and in `VersionCompare`, as in PHP 8.5.12 and 8.5.13. PHP 8.5.14 compares them exactly.

@@ -4,8 +4,10 @@ package semver
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -19,32 +21,41 @@ const (
 )
 
 const (
-	modifierRegexPattern    = `[._-]?(?:(stable|beta|b|RC|alpha|a|patch|pl|p)((?:[.-]?\d+)*)?)?([.-]?dev)?`
-	stabilitiesRegexPattern = `stable|RC|beta|alpha|dev`
-	versionRegexPattern     = `v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:` + modifierRegexPattern + `|\.([xX*][.-]?dev))(?:\+[^\s]+)?`
+	// `stable` keeps ASCII-only case folding: Go would otherwise also fold the long s, which
+	// PHP's byte-wise pattern does not.
+	modifierRegexPattern    = `[._-]?(?:((?-i:[sS])table|beta|b|RC|alpha|a|patch|pl|p)((?:[.-]?\d+)*)?)?([.-]?dev)?`
+	stabilitiesRegexPattern = `(?-i:[sS])table|RC|beta|alpha|dev`
+	versionRegexPattern     = `v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:` + modifierRegexPattern + `|\.([xX*][.-]?dev))(?:\+` + pcreNonSpace + `+)?`
+
+	// PCRE's `\s` without the `u` flag also matches the vertical tab, which Go's `\s` does not,
+	// so the PHP patterns spell the class out.
+	pcreNonSpace = `[^\t\n\x0B\f\r ]`
+	pcreSpace    = `[\t\n\x0B\f\r ]`
+	pcreNonList  = `[^,\t\n\x0B\f\r `
 )
 
 var (
-	reHashStrip           = regexp.MustCompile(`#.+$`)
-	reStabilityModifier   = regexp.MustCompile(`(?i)` + modifierRegexPattern + `(?:\+.*)?$`)
-	reAlias               = regexp.MustCompile(`^([^,\s]+) +as +([^,\s]+)$`)
+	// PCRE's `$` also holds in front of a final newline, which these two keep outside the match.
+	reHashStrip           = regexp.MustCompile(`#.+(\n?)$`)
+	reStabilityModifier   = regexp.MustCompile(`(?i)` + modifierRegexPattern + `(?:\+.*)?\n?$`)
+	reAlias               = regexp.MustCompile(`^(` + pcreNonList + `]+) +as +(` + pcreNonList + `]+)$`)
 	reStabilityFlag       = regexp.MustCompile(`(?i)@(?:` + stabilitiesRegexPattern + `)$`)
-	reBuildMetadata       = regexp.MustCompile(`^([^,\s+]+)\+[^\s]+$`)
+	reBuildMetadata       = regexp.MustCompile(`^(` + pcreNonList + `+]+)\+` + pcreNonSpace + `+$`)
 	reClassicalVersion    = regexp.MustCompile(`(?i)^v?(\d{1,5})(\.\d+)?(\.\d+)?(\.\d+)?` + modifierRegexPattern + `$`)
 	reDateTimeVersion     = regexp.MustCompile(`(?i)^v?(\d{4}(?:[.:-]?\d{2}){1,6}(?:[.:-]?\d{1,3}){0,2})` + modifierRegexPattern + `$`)
 	reNonDigit            = regexp.MustCompile(`\D`)
 	reDevBranchSuffix     = regexp.MustCompile(`(?i)(.*?)[.-]?dev$`)
 	reNumericAliasPrefix  = regexp.MustCompile(`(?i)^((?:\d+\.)*\d+)(?:\.x)?-dev$`)
 	reNumericBranch       = regexp.MustCompile(`(?i)^v?(\d+)(\.(?:\d+|[xX*]))?(\.(?:\d+|[xX*]))?(\.(?:\d+|[xX*]))?$`)
-	reOrSplit             = regexp.MustCompile(`\s*\|\|?\s*`)
-	reConstraintStability = regexp.MustCompile(`(?i)^([^,\s]*?)@(` + stabilitiesRegexPattern + `)$`)
-	reDevRef              = regexp.MustCompile(`(?i)^(dev-[^,\s@]+?|[^,\s@]+?\.x-dev)#.+$`)
+	reOrSplit             = regexp.MustCompile(pcreSpace + `*\|\|?` + pcreSpace + `*`)
+	reConstraintStability = regexp.MustCompile(`(?i)^(` + pcreNonList + `]*?)@(` + stabilitiesRegexPattern + `)$`)
+	reDevRef              = regexp.MustCompile(`(?i)^(dev-` + pcreNonList + `@]+?|` + pcreNonList + `@]+?\.x-dev)#.+$`)
 	reWildcardAll         = regexp.MustCompile(`(?i)^(v)?[xX*](\.[xX*])*$`)
 	reTildeRange          = regexp.MustCompile(`(?i)^~>?` + versionRegexPattern + `$`)
 	reCaretRange          = regexp.MustCompile(`(?i)^\^` + versionRegexPattern + `($)`)
 	reXRange              = regexp.MustCompile(`^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.[xX*])+$`)
 	reHyphenRange         = regexp.MustCompile(`(?i)^(` + versionRegexPattern + `) +- +(` + versionRegexPattern + `)($)`)
-	reBasicComparator     = regexp.MustCompile(`^(<>|!=|>=?|<=?|==?)?\s*(.*)$`)
+	reBasicComparator     = regexp.MustCompile(`^(<>|!=|>=?|<=?|==?)?` + pcreSpace + `*(.*)`)
 	reSimpleDevRecovery   = regexp.MustCompile(`^[0-9a-zA-Z\-./]+$`)
 	reDashModifierEnd     = regexp.MustCompile(`(?i)-` + modifierRegexPattern + `$`)
 )
@@ -67,13 +78,13 @@ var defaultParser VersionParser
 //
 // PHP equivalent: VersionParser::parseStability($version).
 func ParseStability(version string) string {
-	version = reHashStrip.ReplaceAllString(version, "")
+	version = reHashStrip.ReplaceAllString(version, "${1}")
 
 	if strings.HasPrefix(version, "dev-") || strings.HasSuffix(version, "-dev") {
 		return StabilityDev
 	}
 
-	match := reStabilityModifier.FindStringSubmatch(strings.ToLower(version))
+	match := reStabilityModifier.FindStringSubmatch(asciiLower(version))
 	if len(match) > 3 && match[3] != "" {
 		return StabilityDev
 	}
@@ -98,7 +109,7 @@ func ParseStability(version string) string {
 //
 // PHP equivalent: VersionParser::normalizeStability($stability).
 func NormalizeStability(stability string) (string, error) {
-	lower := strings.ToLower(stability)
+	lower := asciiLower(stability)
 	switch lower {
 	case "stable", "beta", "alpha", "dev":
 		return lower, nil
@@ -206,9 +217,15 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 		return "dev-" + version[4:], nil
 	}
 
+	// PCRE's `$` also holds in front of the one final newline that only the stability strip can
+	// leave behind after the trim. PHP keeps it in $version for its error messages, so it is only
+	// left out of the patterns below.
+	head := strings.TrimSuffix(version, "\n")
+
 	// Strip off build metadata.
-	if match := reBuildMetadata.FindStringSubmatch(version); match != nil {
+	if match := reBuildMetadata.FindStringSubmatch(head); match != nil {
 		version = match[1]
+		head = version
 	}
 
 	var matches []string
@@ -216,7 +233,7 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 	matched := false
 
 	// Classical versioning.
-	if m := reClassicalVersion.FindStringSubmatch(version); m != nil {
+	if m := reClassicalVersion.FindStringSubmatch(head); m != nil {
 		p2, p3, p4 := ".0", ".0", ".0"
 		if m[2] != "" {
 			p2 = m[2]
@@ -231,7 +248,7 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 		matches = m
 		index = 5
 		matched = true
-	} else if m := reDateTimeVersion.FindStringSubmatch(version); m != nil {
+	} else if m := reDateTimeVersion.FindStringSubmatch(head); m != nil {
 		// Date(time) based versioning.
 		version = reNonDigit.ReplaceAllString(m[1], ".")
 		matches = m
@@ -259,7 +276,7 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 	}
 
 	// Match dev branches.
-	if match := reDevBranchSuffix.FindStringSubmatch(version); match != nil {
+	if match := reDevBranchSuffix.FindStringSubmatch(head); match != nil {
 		normalized := p.NormalizeBranch(match[1])
 		if !strings.Contains(normalized, "dev-") {
 			return normalized, nil
@@ -276,8 +293,15 @@ func (p *VersionParser) normalize(version string, fullVersionPtr *string) (strin
 	return "", newVersionError(`Invalid version string "` + origVersion + `"` + extraMessage)
 }
 
+// matchesBadAlias reports a match of `{ +as +<version>(?:@<stability>)?$}`: case-sensitive,
+// and `$` also holds in front of a final newline.
 func matchesBadAlias(fullVersion, version string) bool {
-	trimmed := trimExactStabilitySuffix(fullVersion)
+	return endsWithAlias(fullVersion, version) ||
+		endsWithAlias(strings.TrimSuffix(fullVersion, "\n"), version)
+}
+
+func endsWithAlias(subject, version string) bool {
+	trimmed := trimExactStabilitySuffix(subject)
 	if !strings.HasSuffix(trimmed, version) {
 		return false
 	}
@@ -331,6 +355,8 @@ func trimExactStabilitySuffix(s string) string {
 //
 // PHP equivalent: VersionParser::parseNumericAliasPrefix($branch).
 func (p *VersionParser) ParseNumericAliasPrefix(branch string) (string, bool) {
+	// PCRE's `$` also holds in front of a final newline.
+	branch = strings.TrimSuffix(branch, "\n")
 	if m := reNumericAliasPrefix.FindStringSubmatch(branch); m != nil {
 		return m[1] + ".", true
 	}
@@ -417,10 +443,25 @@ func (p *VersionParser) ParseConstraints(constraints string) (ConstraintInterfac
 	return parsedConstraint, nil
 }
 
-func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterface, error) {
+// parseConstraint parses one AND group the way VersionParser::parseConstraint does in PHP.
+func (p *VersionParser) parseConstraint(raw string) ([]ConstraintInterface, error) {
+	// PCRE's `$` also matches in front of a final newline, and none of the anchored patterns
+	// can consume one, so they are applied to the group without that newline. PHP keeps the
+	// newline in `$constraint` for normalize, for the lower bound of `~` and `^`, and for its
+	// messages, until one of the strips below replaces it.
+	showsNewline := strings.HasSuffix(raw, "\n")
+	constraint := strings.TrimSuffix(raw, "\n")
+	shown := func(text string) string {
+		if showsNewline {
+			return text + "\n"
+		}
+		return text
+	}
+
 	// Strip off aliasing.
 	if match := reAlias.FindStringSubmatch(constraint); match != nil {
 		constraint = match[1]
+		showsNewline = false
 	}
 
 	// Strip @stability flags and keep non-stable modifier for basic comparators.
@@ -434,11 +475,13 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 		if match[2] != "stable" {
 			stabilityModifier = match[2]
 		}
+		showsNewline = false
 	}
 
 	// Strip #refs on dev versions.
 	if match := reDevRef.FindStringSubmatch(constraint); match != nil {
 		constraint = match[1]
+		showsNewline = false
 	}
 
 	// Wildcard-only constraints (*, v*, *.*, x.X.x.*).
@@ -453,7 +496,7 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 	if matches := reTildeRange.FindStringSubmatch(constraint); matches != nil {
 		if strings.HasPrefix(constraint, "~>") {
 			return nil, newConstraintError(
-				"Could not parse version constraint "+constraint+`: Invalid operator "~>", you probably meant to use the "~" operator`,
+				"Could not parse version constraint "+shown(constraint)+`: Invalid operator "~>", you probably meant to use the "~" operator`,
 				nil,
 			)
 		}
@@ -477,9 +520,9 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 			stabilitySuffix = "-dev"
 		}
 
-		lowVersion, err := p.Normalize(constraint[1:] + stabilitySuffix)
+		lowVersion, err := p.Normalize(shown(constraint[1:]) + stabilitySuffix)
 		if err != nil {
-			return nil, newConstraintError("Could not parse version constraint "+constraint+": "+err.Error(), err)
+			return nil, err
 		}
 		lowerBound := newConstraintOp(OpGE, lowVersion)
 
@@ -507,9 +550,9 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 			stabilitySuffix = "-dev"
 		}
 
-		lowVersion, err := p.Normalize(constraint[1:] + stabilitySuffix)
+		lowVersion, err := p.Normalize(shown(constraint[1:]) + stabilitySuffix)
 		if err != nil {
-			return nil, newConstraintError("Could not parse version constraint "+constraint+": "+err.Error(), err)
+			return nil, err
 		}
 		lowerBound := newConstraintOp(OpGE, lowVersion)
 
@@ -555,7 +598,7 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 
 		lowVersion, err := p.Normalize(fromStr)
 		if err != nil {
-			return nil, newConstraintError("Could not parse version constraint "+constraint+": "+err.Error(), err)
+			return nil, err
 		}
 		lowerBound := newConstraintOp(OpGE, lowVersion+lowStabilitySuffix)
 
@@ -563,12 +606,12 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 		if (matches[12] != "" && matches[13] != "") || matches[15] != "" || matches[17] != "" || matches[18] != "" {
 			highVersion, err := p.Normalize(toStr)
 			if err != nil {
-				return nil, newConstraintError("Could not parse version constraint "+constraint+": "+err.Error(), err)
+				return nil, err
 			}
 			upperBound = newConstraintOp(OpLE, highVersion)
 		} else {
 			if _, err := p.Normalize(toStr); err != nil {
-				return nil, newConstraintError("Could not parse version constraint "+constraint+": "+err.Error(), err)
+				return nil, err
 			}
 			highMatch := []string{"", matches[11], matches[12], matches[13], matches[14]}
 			highPos := 2
@@ -582,40 +625,45 @@ func (p *VersionParser) parseConstraint(constraint string) ([]ConstraintInterfac
 		return []ConstraintInterface{lowerBound, upperBound}, nil
 	}
 
-	// Basic comparators (<, <=, >, >=, ==, =, !=, <>, or bare version).
+	// Basic comparators (<, <=, >, >=, ==, =, !=, <>, or bare version). The pattern has no `$`
+	// and `.*` stops at the first newline, so it always matches and the rest of a multi-line
+	// group is ignored.
+	working := constraint
+	if showsNewline {
+		working = constraint + "\n"
+	}
+	matches := reBasicComparator.FindStringSubmatch(working) // never nil: every part is optional
 	var lastErr error
-	if matches := reBasicComparator.FindStringSubmatch(constraint); matches != nil {
-		version, err := p.Normalize(matches[2])
-		if err != nil {
-			if strings.HasSuffix(matches[2], "-dev") && reSimpleDevRecovery.MatchString(matches[2]) {
-				version, err = p.Normalize("dev-" + matches[2][:len(matches[2])-4])
-			}
-		}
-		if err == nil {
-			op := matches[1]
-			if op == "" {
-				op = StrOpEQAlt
-			}
-
-			if op != StrOpEQ && op != StrOpEQAlt && stabilityModifier != "" && ParseStability(version) == StabilityStable {
-				version += "-" + stabilityModifier
-			} else if op == StrOpLT || op == StrOpGE {
-				if !reDashModifierEnd.MatchString(matches[2]) && !strings.HasPrefix(matches[2], "dev-") {
-					version += "-dev"
-				}
-			}
-
-			c, cErr := NewConstraint(op, version)
-			if cErr == nil {
-				return []ConstraintInterface{c}, nil
-			}
-			lastErr = cErr
-		} else {
-			lastErr = err
+	version, err := p.Normalize(matches[2])
+	if err != nil {
+		if strings.HasSuffix(matches[2], "-dev") && reSimpleDevRecovery.MatchString(matches[2]) {
+			version, err = p.Normalize("dev-" + matches[2][:len(matches[2])-4])
 		}
 	}
+	if err == nil {
+		op := matches[1]
+		if op == "" {
+			op = StrOpEQAlt
+		}
 
-	msg := "Could not parse version constraint " + constraint
+		if op != StrOpEQ && op != StrOpEQAlt && stabilityModifier != "" && ParseStability(version) == StabilityStable {
+			version += "-" + stabilityModifier
+		} else if op == StrOpLT || op == StrOpGE {
+			if !reDashModifierEnd.MatchString(matches[2]) && !strings.HasPrefix(matches[2], "dev-") {
+				version += "-dev"
+			}
+		}
+
+		c, cErr := NewConstraint(op, version)
+		if cErr == nil {
+			return []ConstraintInterface{c}, nil
+		}
+		lastErr = cErr
+	} else {
+		lastErr = err
+	}
+
+	msg := "Could not parse version constraint " + shown(constraint)
 	if lastErr != nil {
 		msg += ": " + lastErr.Error()
 	}
@@ -704,7 +752,8 @@ func andSplitLookbehindOK(s string, pos int) bool {
 
 func andSplitLookaheadOK(s string, k int) bool {
 	n := len(s)
-	if k >= n {
+	// `(?!,|as|$)`, where `$` also holds in front of a final newline.
+	if k >= n || (k+1 == n && s[k] == '\n') {
 		return false
 	}
 	if s[k] == ',' {
@@ -730,26 +779,63 @@ func manipulateVersionString(matches []string, position int, increment int, pad 
 		if i > position {
 			parts[i] = pad
 		} else if i == position && increment != 0 {
-			val := new(big.Int)
-			if parts[i] != "" {
-				if _, ok := val.SetString(parts[i], 10); !ok {
-					val.SetInt64(0)
-				}
-			}
-			val.Add(val, big.NewInt(int64(increment)))
-			if val.Sign() < 0 {
+			sum, exact := phpIncrement(parts[i], increment)
+			if exact && strings.HasPrefix(sum, "-") {
+				// Carry a decrement that went below zero, as PHP does for integers.
 				parts[i] = pad
 				position--
+
 				if i == 1 {
 					return "", false
 				}
 			} else {
-				parts[i] = val.String()
+				parts[i] = sum
 			}
 		}
 	}
 
 	return fmt.Sprintf("%s.%s.%s.%s", parts[1], parts[2], parts[3], parts[4]), true
+}
+
+// phpIncrement adds increment to a group of digits the way PHP's `+=` does on a numeric
+// string: the sum is exact while it fits in a 64-bit integer, and beyond that it is a float,
+// which PHP prints with 14 significant digits. The second result reports the integer case.
+func phpIncrement(digits string, increment int) (string, bool) {
+	significant := strings.TrimLeft(digits, "0")
+	if significant == "" {
+		significant = "0"
+	}
+	if value, ok := new(big.Int).SetString(significant, 10); ok {
+		value.Add(value, big.NewInt(int64(increment)))
+		if value.BitLen() <= 63 {
+			return value.String(), true
+		}
+	}
+
+	sum, _ := strconv.ParseFloat(digits, 64)
+	if math.IsInf(sum, 0) {
+		return "INF", false
+	}
+	sum += float64(increment)
+	if math.IsInf(sum, 1) {
+		return "INF", false
+	}
+	// Like `%.14G`: 14 significant digits with trailing zeros dropped and an exponent of at
+	// least two digits. PHP then adds `.0` when the result has no decimal point.
+	mantissa, exponent, found := strings.Cut(strconv.FormatFloat(sum, 'e', 13, 64), "e")
+	if !found {
+		return mantissa, false
+	}
+	mantissa = strings.TrimRight(mantissa, "0")
+	mantissa = strings.TrimSuffix(mantissa, ".")
+	exp, err := strconv.Atoi(exponent)
+	if err != nil {
+		return mantissa, false
+	}
+	if !strings.Contains(mantissa, ".") {
+		mantissa += ".0"
+	}
+	return fmt.Sprintf("%sE%+03d", mantissa, exp), false
 }
 
 func expandStability(stability string) string {
@@ -771,4 +857,25 @@ func expandStability(stability string) string {
 // phpTrim matches PHP's trim() default character mask: " \t\n\r\0\x0B".
 func phpTrim(s string) string {
 	return strings.Trim(s, " \t\n\r\x00\x0b")
+}
+
+// asciiLower lowercases ASCII letters only, like PHP's byte-wise strtolower.
+func asciiLower(s string) string {
+	hasUpper := false
+	for i := range len(s) {
+		if s[i] >= 'A' && s[i] <= 'Z' {
+			hasUpper = true
+			break
+		}
+	}
+	if !hasUpper {
+		return s
+	}
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + ('a' - 'A')
+		}
+	}
+	return string(b)
 }

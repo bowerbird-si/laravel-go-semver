@@ -121,6 +121,9 @@ func CompactConstraint(constraint ConstraintInterface) ConstraintInterface {
 	compacted := doCompactConstraint(mc)
 
 	intervalsMu.Lock()
+	if len(compactedCache) >= memoLimit {
+		clear(compactedCache)
+	}
 	compactedCache[key] = compacted
 	intervalsMu.Unlock()
 
@@ -275,6 +278,9 @@ func getIntervalsCached(constraint ConstraintInterface) IntervalSet {
 	res := generateIntervals(constraint, false)
 
 	intervalsMu.Lock()
+	if len(intervalsCache) >= memoLimit {
+		clear(intervalsCache)
+	}
 	intervalsCache[key] = res
 	intervalsMu.Unlock()
 

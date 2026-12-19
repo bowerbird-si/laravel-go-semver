@@ -1,7 +1,7 @@
 # laravel-go-semver
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-semver/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-semver/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-semver/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20576%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-semver/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-semver/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-semver/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20807%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Go port of [`composer/semver`](https://github.com/composer/semver): version normalization, constraint parsing, comparison, sorting, and interval analysis. Community package, not affiliated with Laravel.
@@ -50,14 +50,18 @@ Follows [composer/semver](https://github.com/composer/semver) 3.6.1 (commit `043
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 39 | 39 | 0 | 0 | 576 | 2026-12-15 |
+| full | 40 | 39 | 1 | 0 | 807 | 2026-12-19 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-semver/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
 ## Differences from PHP
 
-All 39 upstream abilities are covered against 576 shared PHP fixtures with zero diverged rows. Behavioural differences stem only from Go language conventions:
+One. `Sort` and `Rsort` keep versions that compare equal but are spelled differently (`1.0` and `01.0`) in input order; PHP can order them the other way round. The other 39 abilities are covered against 807 shared PHP fixtures, and `version_compare` follows PHP on every byte.
+
+Numbers wider than 64 bits saturate at `PHP_INT_MAX`, as in the pinned PHP 8.5.12 and in PHP 8.5.13: `semver.EqualTo("9223372036854775807", "9223372036854775808")` is `true`. PHP 8.5.14 compares them exactly.
+
+Beyond that, behaviour differs only through Go language conventions:
 
 - **Typed errors instead of exceptions.** Where PHP throws `UnexpectedValueException` or `InvalidArgumentException`, Go returns an `error` matching a sentinel (`ErrInvalidVersion`, `ErrInvalidConstraint`, `ErrInvalidStability`, `ErrInvalidOperator`, `ErrTooFewConstraints`) while preserving the Composer error text.
 - **Native compiled matching.** `MatchCompiled` builds and caches Go closures rather than calling PHP `eval()`. `ConstraintInterface.Compile` still emits the exact PHP expression string for callers that inspect it.
@@ -86,7 +90,7 @@ See the [guide](docs/index.md) for installation, Laravel setup, cookbook recipes
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-42 tests · 576 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+49 tests · 807 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

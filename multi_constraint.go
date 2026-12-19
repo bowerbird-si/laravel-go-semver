@@ -166,11 +166,11 @@ func (m *MultiConstraint) SetPrettyString(prettyString string) {
 	m.prettyString = prettyString
 }
 
-// PrettyString returns the display string if set, or String() otherwise.
+// PrettyString returns the display string if set, or String() when it is empty or "0".
 //
 // PHP equivalent: MultiConstraint::getPrettyString().
 func (m *MultiConstraint) PrettyString() string {
-	if m.prettyString != "" {
+	if m.prettyString != "" && m.prettyString != "0" {
 		return m.prettyString
 	}
 	return m.String()

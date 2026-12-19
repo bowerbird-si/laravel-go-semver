@@ -79,7 +79,9 @@ func (b Bound) CompareTo(other Bound, operator string) (bool, error) {
 		return false, newOperatorError(operator, "Does not support any other operator other than > or <.")
 	}
 
-	if b == other {
+	// PHP's `$this == $other`: the same inclusivity and loosely equal versions, so `"1"` and
+	// `"1.0"` are the same bound.
+	if b.isInclusive == other.isInclusive && phpLooseStringEq(b.version, other.version) {
 		return false, nil
 	}
 

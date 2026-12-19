@@ -173,3 +173,17 @@ func TestGetIntervalsSortingAndMerging(t *testing.T) {
 		t.Errorf("unexpected branch names: %+v", ivBranches.Branches)
 	}
 }
+
+func TestIntervalsCountAnEndThatSortsBeforeItsStart(t *testing.T) {
+	// `0.0.0.0-dev` sorts after `0.0.0.0-dev-dev`, so the end of that interval comes first and
+	// takes the count of open intervals below zero, as in PHP.
+	below := mustParse(t, "<\nV0-dev@beta")
+	above := mustParse(t, ">\n\r\nV2026-dev@beta ")
+
+	if semver.HaveIntersections(above, below) {
+		t.Error("HaveIntersections(> 2026.0.0.0-dev, < 0.0.0.0-dev-dev) = true, want false")
+	}
+	if semver.IsSubsetOf(above, below) {
+		t.Error("IsSubsetOf(> 2026.0.0.0-dev, < 0.0.0.0-dev-dev) = true, want false")
+	}
+}

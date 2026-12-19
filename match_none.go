@@ -39,11 +39,11 @@ func (m *MatchNoneConstraint) SetPrettyString(prettyString string) {
 	m.prettyString = prettyString
 }
 
-// PrettyString returns the display string if set, or "[]" otherwise.
+// PrettyString returns the display string if set, or "[]" when it is empty or "0".
 //
 // PHP equivalent: MatchNoneConstraint::getPrettyString().
 func (m *MatchNoneConstraint) PrettyString() string {
-	if m.prettyString != "" {
+	if m.prettyString != "" && m.prettyString != "0" {
 		return m.prettyString
 	}
 	return m.String()

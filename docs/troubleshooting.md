@@ -42,6 +42,14 @@ Diagnose common version normalization errors, constraint syntax rejections, dev-
 
 **Fix:** Validate the target constraint at startup with `semver.ParseConstraints(expr)` and pass the parsed result to `laravelsemver.SatisfiesConstraintRule(parsed)`.
 
+## `Sort` orders equal versions differently from PHP
+
+**Symptom:** `semver.Sort([]string{"1.0", "01.0"})` returns `["1.0", "01.0"]`, where PHP's `Semver::sort` returns `["01.0", "1.0"]`.
+
+**Cause:** PHP ranks either of two versions that compare equal but are spelled differently as the greater one, so their order depends on PHP's `usort`. The package keeps them in input order, which is its one documented difference from PHP.
+
+**Fix:** sort the input by your own key before calling `Sort` when the order of such versions matters; the package keeps it. Versions that compare differently always sort as in PHP.
+
 ## 32-bit `GOARCH=386` builds with `laravelsemver`
 
 **Symptom:** Running `GOARCH=386 go test ./...` fails inside `go.laravel.com/pagination` when compiling the `laravelsemver` subpackage.

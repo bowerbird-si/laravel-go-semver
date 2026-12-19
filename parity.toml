@@ -12,13 +12,13 @@ url = "https://github.com/composer/semver"
 [fixtures]
 # The fixtures come from their owner, the Rust port of composer/semver.
 # `scripts/kit parity sync` copies them into `path`; ability ids are shared.
-count = 576
-source = "github.com/bowerbird-si/laravel-rust-semver@5921ca9916ade5ac2f1ccf708270132e1a7cb0ce:conformance/fixtures"
+count = 807
+source = "github.com/bowerbird-si/laravel-rust-semver@9271a4ef67df63ed0be3b84bbf8485dffa14d7fd:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
 level = "full"
-verified = 2026-12-15
+verified = 2026-12-19
 
 # ---------------------------------------------------------------------------
 # VersionParser
@@ -76,6 +76,8 @@ tests = [
   "testdata/conformance/version_parser.json#normalize-calver-yyyymmdd",
   "testdata/conformance/version_parser.json#normalize-stable-upper-quirk",
   "testdata/conformance/version_parser.json#normalize-err-bad-alias-caret",
+  "testdata/conformance/version_parser.json#normalize-newline-stability-beta",
+  "testdata/conformance/version_parser.json#normalize-newline-keeps-dev-branch",
 ]
 
 [[ability]]
@@ -128,6 +130,9 @@ tests = [
   "testdata/conformance/version_parser.json#parse-c-hyphen-beta-partial",
   "testdata/conformance/version_parser.json#parse-c-or-contiguous-collapse",
   "testdata/conformance/version_parser.json#parse-c-err-ruby-tilde-gt",
+  "testdata/conformance/version_parser.json#parse-constraint-dev-ref-newline-then-as",
+  "testdata/conformance/version_parser.json#parse-constraint-xrange-ref-newline-alias-err",
+  "testdata/conformance/version_parser.json#parse-constraint-ref-on-number-err",
 ]
 
 # ---------------------------------------------------------------------------
@@ -170,6 +175,7 @@ tests = [
   "testdata/conformance/semver.json#sort-mixed",
   "testdata/conformance/semver.json#sort-branches",
   "testdata/conformance/semver.json#sort-stabilities",
+  "semver_test.go::TestSortKeepsEqualSpelledVersionsInInputOrder",
 ]
 
 [[ability]]
@@ -182,6 +188,7 @@ tests = [
   "semver_test.go::TestSortAndRsort",
   "testdata/conformance/semver.json#rsort-mixed",
   "testdata/conformance/semver.json#rsort-branches",
+  "semver_test.go::TestSortKeepsEqualSpelledVersionsInInputOrder",
 ]
 
 # ---------------------------------------------------------------------------
@@ -271,6 +278,14 @@ tests = [
   "testdata/conformance/comparator.json#cmp-op-beta-lt",
   "testdata/conformance/comparator.json#cmp-op-patch-gt-stable",
   "testdata/conformance/comparator.json#cmp-op-invalid",
+  "version_compare_test.go::TestVersionCompareFollowsPHPOnEveryByte",
+  "testdata/conformance/comparator.json#cmp-hash-after-version-equals-none",
+  "testdata/conformance/comparator.json#cmp-leading-space-then-word",
+  "testdata/conformance/comparator.json#cmp-no-word-vs-no-word",
+  "testdata/conformance/comparator.json#cmp-hash-first-keeps-dots",
+  "testdata/conformance/comparator.json#cmp-hash-vs-number-then-hash-word",
+  "testdata/conformance/comparator.json#cmp-number-vs-hash-separator-words",
+  "testdata/conformance/comparator.json#cmp-wide-numbers-saturate",
 ]
 
 # ---------------------------------------------------------------------------
@@ -313,6 +328,9 @@ tests = [
   "testdata/conformance/constraints.json#vc-patch-eq-pl",
   "testdata/conformance/constraints.json#vc-branch-lt-cb",
   "testdata/conformance/constraints.json#vc-invalid-op",
+  "version_compare_test.go::TestVersionCompareOpChecksTheOperatorAsWritten",
+  "testdata/conformance/constraints.json#vc-ne-alt-branch-no-cb",
+  "testdata/conformance/constraints.json#vc-eq-alt-same-branches-cb",
 ]
 
 [[ability]]
@@ -350,6 +368,7 @@ tests = [
   "constraint_test.go::TestMultiConstraintBoundsAndOptimization",
   "testdata/conformance/constraints.json#multi-new-conj",
   "testdata/conformance/constraints.json#multi-new-err-one",
+  "testdata/conformance/constraints.json#multi-new-wide-bounds",
 ]
 
 [[ability]]
@@ -422,6 +441,12 @@ tests = [
   "testdata/conformance/constraints.json#bound-info-pos-inf",
   "testdata/conformance/constraints.json#bound-cmp-excl-gt-incl",
   "testdata/conformance/constraints.json#bound-cmp-invalid-op",
+  "version_compare_test.go::TestBoundCompareToReadsVersionsLikePHP",
+  "testdata/conformance/constraints.json#bound-cmp-loose-eq-int-float",
+  "testdata/conformance/constraints.json#bound-cmp-loose-eq-trailing-space",
+  "testdata/conformance/constraints.json#bound-cmp-loose-eq-infinity",
+  "testdata/conformance/constraints.json#bound-cmp-numeric-words",
+  "testdata/conformance/constraints.json#bound-cmp-wide-overflow-not-equal",
 ]
 
 # ---------------------------------------------------------------------------
@@ -449,6 +474,7 @@ tests = [
   "testdata/conformance/intervals.json#iv-get-sorted",
   "testdata/conformance/intervals.json#iv-get-consecutive-merge",
   "testdata/conformance/intervals.json#iv-get-nested-disj-conj",
+  "testdata/conformance/intervals.json#iv-get-end-sorts-before-start",
 ]
 
 [[ability]]
@@ -461,6 +487,7 @@ tests = [
   "intervals_test.go::TestCompactConstraint",
   "testdata/conformance/intervals.json#compact-whole-line-minus-two-named-dev",
   "testdata/conformance/intervals.json#compact-conj-complex-ne",
+  "testdata/conformance/intervals.json#iv-compact-end-sorts-before-start",
 ]
 
 [[ability]]
@@ -474,6 +501,8 @@ tests = [
   "testdata/conformance/intervals.json#subset-star-ne-or-eq",
   "testdata/conformance/intervals.json#subset-star-not-nodev",
   "testdata/conformance/intervals.json#subset-match-none-in-all",
+  "intervals_test.go::TestIntervalsCountAnEndThatSortsBeforeItsStart",
+  "testdata/conformance/intervals.json#subset-upper-below-lower",
 ]
 
 [[ability]]
@@ -486,6 +515,7 @@ tests = [
   "constraint_test.go::TestConstraintMatchesMatrix",
   "testdata/conformance/intervals.json#intersect-overlap-true",
   "testdata/conformance/intervals.json#intersect-conj-disj-false",
+  "testdata/conformance/intervals.json#inter-upper-below-lower",
 ]
 
 [[ability]]
@@ -524,4 +554,14 @@ tests = [
   "testdata/conformance/constraints.json#compile-eq-vs-eq",
   "testdata/conformance/constraints.json#compile-eq-vs-ne",
   "testdata/conformance/constraints.json#compile-eq-vs-lt",
+]
+
+[[ability]]
+id = "semver.sort.tie_order"
+upstream = "The order of versions that compare equal but are spelled differently in Semver::sort() and Semver::rsort()"
+status = "diverged"
+core = false
+reason = "PHP's comparator ranks either of two such versions as the greater one, whichever side it is on, so their order comes from PHP's `usort` algorithm. The package standards do not let a port copy C sources, so the port keeps them in input order. Versions that compare differently, and identical versions, sort as in PHP."
+tests = [
+  "semver_test.go::TestSortKeepsEqualSpelledVersionsInInputOrder",
 ]

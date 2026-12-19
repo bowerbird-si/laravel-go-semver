@@ -143,6 +143,29 @@ func TestMatchAllAndMatchNoneConstraints(t *testing.T) {
 	if all.PrettyString() != "*" {
 		t.Fatalf("cleared PrettyString = %q, want *", all.PrettyString())
 	}
+	// PHP treats a pretty string of "0" as not set, for every constraint type.
+	all.SetPrettyString("0")
+	if all.PrettyString() != "*" {
+		t.Fatalf("PrettyString after SetPrettyString(\"0\") = %q, want *", all.PrettyString())
+	}
+	noneZero := semver.NewMatchNoneConstraint()
+	noneZero.SetPrettyString("0")
+	if noneZero.PrettyString() != "[]" {
+		t.Fatalf("MatchNone PrettyString after SetPrettyString(\"0\") = %q, want []", noneZero.PrettyString())
+	}
+	single := mustConstraint(t, "==", "1.1")
+	single.SetPrettyString("0")
+	if single.PrettyString() != "== 1.1" {
+		t.Fatalf("Constraint PrettyString after SetPrettyString(\"0\") = %q, want == 1.1", single.PrettyString())
+	}
+	multi, err := semver.NewMultiConstraint([]semver.ConstraintInterface{mustConstraint(t, ">", "1.0"), mustConstraint(t, "<", "2.0")}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	multi.SetPrettyString("0")
+	if multi.PrettyString() != "[> 1.0 < 2.0]" {
+		t.Fatalf("MultiConstraint PrettyString after SetPrettyString(\"0\") = %q, want [> 1.0 < 2.0]", multi.PrettyString())
+	}
 	if !all.LowerBound().IsZero() || !all.UpperBound().IsPositiveInfinity() {
 		t.Fatalf("unexpected MatchAll bounds: %s .. %s", all.LowerBound(), all.UpperBound())
 	}

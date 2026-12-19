@@ -135,3 +135,15 @@ func TestSortAndRsort(t *testing.T) {
 		}
 	}
 }
+
+func TestSortKeepsEqualSpelledVersionsInInputOrder(t *testing.T) {
+	// PHP's `usort` may order versions that compare equal but are spelled differently the
+	// other way round; `parity.toml` records the difference.
+	in := []string{"2.0", "01.0", "1.0", "1.0.0"}
+	if got, err := semver.Sort(in); err != nil || !slices.Equal(got, []string{"01.0", "1.0", "1.0.0", "2.0"}) {
+		t.Errorf("Sort(%v) = (%v, %v)", in, got, err)
+	}
+	if got, err := semver.Rsort(in); err != nil || !slices.Equal(got, []string{"2.0", "01.0", "1.0", "1.0.0"}) {
+		t.Errorf("Rsort(%v) = (%v, %v)", in, got, err)
+	}
+}

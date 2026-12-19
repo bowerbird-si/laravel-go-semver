@@ -15,6 +15,10 @@ func FuzzNormalize(f *testing.F) {
 		"20230131.0.0",
 		"1.0.0+foo as 2.0",
 		"1.0-STABLE",
+		"1.0-beta\n",
+		"1.0#x\ny-dev",
+		"1.0\n1.x-dev",
+		"1.0\x00-dev",
 		"",
 		"invalid",
 	}
@@ -44,6 +48,11 @@ func FuzzParseConstraints(f *testing.F) {
 		"dev-main as 1.0.0",
 		"1.0.x-dev#abc123",
 		"~>1.2",
+		"*\n 2.0",
+		"1.0\nfoo",
+		"1.0  as 2.0",
+		"~1.2\n 2.0",
+		"~99999999999999999999",
 		"",
 	}
 	for _, s := range seeds {
