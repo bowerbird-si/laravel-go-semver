@@ -46,6 +46,6 @@ Diagnose common version normalization errors, constraint syntax rejections, dev-
 
 **Symptom:** Running `GOARCH=386 go test ./...` fails inside `go.laravel.com/pagination` when compiling the `laravelsemver` subpackage.
 
-**Cause:** Upstream `go.laravel.com@v0.3.0/pagination` has an untyped integer constant overflow on 32-bit targets.
+**Cause:** Upstream `go.laravel.com` (`v0.3.0` and `v0.4.0`) has an untyped integer constant overflow in its `pagination` package on 32-bit targets.
 
 **Fix:** Run 32-bit tests against the framework-free root package (`GOARCH=386 go test .`), which passes cleanly on 32-bit targets and preserves 64-bit `BoundPositiveInfinity()` bounds.

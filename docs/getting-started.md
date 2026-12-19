@@ -5,7 +5,7 @@ Install `laravel-go-semver`, normalize and match versions with the stdlib-only c
 ## Prerequisites
 
 - Go 1.27 or newer.
-- Optional: Laravel for Go (`go.laravel.com` v0.3.0) if you import `laravelsemver`.
+- Optional: Laravel for Go (`go.laravel.com` v0.4.0) if you import `laravelsemver`.
 
 ## Install
 

@@ -1,6 +1,6 @@
 # Laravel integration
 
-Register the `laravelsemver` package in a Laravel for Go (`go.laravel.com` v0.3.0) application and validate version strings and Composer constraints on HTTP forms.
+Register the `laravelsemver` package in a Laravel for Go (`go.laravel.com` v0.4.0) application and validate version strings and Composer constraints on HTTP forms.
 
 ## Register the package
 

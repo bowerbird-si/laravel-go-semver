@@ -6,7 +6,7 @@
 
 Go port of [`composer/semver`](https://github.com/composer/semver): version normalization, constraint parsing, comparison, sorting, and interval analysis. Community package, not affiliated with Laravel.
 
-The root `semver` package depends only on the Go standard library. The `laravelsemver` subpackage integrates with Laravel for Go (`go.laravel.com` v0.3.0) through a service provider, application defaults, and validation rules.
+The root `semver` package depends only on the Go standard library. The `laravelsemver` subpackage integrates with Laravel for Go (`go.laravel.com` v0.4.0) through a service provider, application defaults, and validation rules.
 
 **Status:** in development, not released yet.
 
@@ -82,7 +82,7 @@ See the [guide](docs/index.md) for installation, Laravel setup, cookbook recipes
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-semver` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-semver` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
