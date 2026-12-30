@@ -47,7 +47,7 @@ func TestVersionCompareObservablePHP(t *testing.T) {
 		{"dev-foo", "0.0.0.0-dev", -1},
 		{"dev-foo", "dev-bar", -1},
 		{"9223372036854775807.0.0.0", "9223372036854775806.0.0.0", 1},
-		{"99999999999999999999.0.0.0", "9223372036854775807.0.0.0", 0},
+		{"99999999999999999999.0.0.0", "9223372036854775807.0.0.0", 1},
 		{"1.0.0-alpha1", "1.0.0-alpha2", -1},
 		{"1.0.0-alpha2", "1.0.0-alpha10", -1},
 		{"1.0.0-01", "1.0.0-1", 0},
@@ -86,8 +86,8 @@ func TestVersionCompareObservablePHP(t *testing.T) {
 }
 
 func TestVersionCompareReadsPartsLikePHP(t *testing.T) {
-	// A leading separator starts a part; a word is ranked by its first letters only; beyond
-	// 64 bits both sides saturate, as strtol does in PHP; NUL ends the string.
+	// A leading separator starts a part; a word is ranked by its first letters only.
+	// NUL ends the string.
 	cases := []struct {
 		a, b string
 		want int
@@ -98,7 +98,7 @@ func TestVersionCompareReadsPartsLikePHP(t *testing.T) {
 		{"x", ".x", 1},
 		{"1.0-x", "1.0-dev", -1},
 		{"1.0-pl", "1.0", 1},
-		{"9223372036854775807", "9223372036854775808", 0},
+		{"9223372036854775807", "9223372036854775808", -1},
 		{"1.000000000000000000009", "1.000000000000000000010", -1},
 		{"1.0\x00.9", "1.0", 0},
 		{"\x001.0", "x", -1},
@@ -181,7 +181,7 @@ func TestBoundCompareToReadsVersionsLikePHP(t *testing.T) {
 	}{
 		{"1", true, "1.0", ">", false},
 		{" 1", true, "1", "<", false},
-		{"9223372036854775807", true, "9223372036854775808", ">", true},
+		{"9223372036854775807", true, "9223372036854775808", ">", false},
 		{"9223372036854775807", true, "9223372036854775807.0", ">", false},
 		{"1.0.0", false, "1.0.0", ">", true},
 	}

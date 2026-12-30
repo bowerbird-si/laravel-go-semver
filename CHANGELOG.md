@@ -6,6 +6,22 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Numeric version parts now compare exactly, following PHP 8.5.14. Wide parts can change the order of versions and constraint bounds.
+
+### Migration from 0.2
+
+Check comparisons that relied on values above the signed 64-bit maximum comparing equal.
+
+Before:
+
+    semver.EqualTo("9223372036854775807", "9223372036854775808") // true
+
+After:
+
+    semver.EqualTo("9223372036854775807", "9223372036854775808") // false
+
 ## [0.2.0] - 2026-12-28
 
 Requires `go.laravel.com` v0.7.0 (was v0.4.0).

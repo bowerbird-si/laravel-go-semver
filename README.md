@@ -59,7 +59,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 One. `Sort` and `Rsort` keep versions that compare equal but are spelled differently (`1.0` and `01.0`) in input order; PHP can order them the other way round. The other 39 abilities are covered against 807 shared PHP fixtures, and `version_compare` follows PHP on every byte.
 
-Numbers wider than 64 bits saturate at `PHP_INT_MAX`, as in the pinned PHP 8.5.12 and in PHP 8.5.13: `semver.EqualTo("9223372036854775807", "9223372036854775808")` is `true`. PHP 8.5.14 compares them exactly.
+Numeric version parts compare exactly, as in PHP 8.5.14. For example, `9223372036854775807` sorts before `9223372036854775808`. Older PHP versions can treat these parts as equal.
 
 Beyond that, behaviour differs only through Go language conventions:
 
@@ -90,7 +90,7 @@ See the [guide](docs/index.md) for installation, Laravel setup, cookbook recipes
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-49 tests · 807 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+49 tests · 811 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

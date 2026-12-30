@@ -89,4 +89,4 @@ Error messages match PHP's text verbatim.
 
 One. `Sort` and `Rsort` keep versions that compare equal but are spelled differently, such as `1.0` and `01.0`, in input order. PHP ranks either of two such versions as the greater one, whichever side it is on, so its `usort` can order them the other way round. Versions that compare differently, and identical versions, sort as in PHP.
 
-Numbers wider than 64 bits saturate at `PHP_INT_MAX` in the `Comparator` functions and in `VersionCompare`, as in PHP 8.5.12 and 8.5.13. PHP 8.5.14 compares them exactly.
+Numeric version parts compare exactly, as in PHP 8.5.14. For example, `9223372036854775807` sorts before `9223372036854775808`. Older PHP versions can treat these parts as equal.

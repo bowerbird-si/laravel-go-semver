@@ -12,13 +12,13 @@ url = "https://github.com/composer/semver"
 [fixtures]
 # The fixtures come from their owner, the Rust port of composer/semver.
 # `scripts/kit parity sync` copies them into `path`; ability ids are shared.
-count = 807
-source = "github.com/bowerbird-si/laravel-rust-semver@9271a4ef67df63ed0be3b84bbf8485dffa14d7fd:conformance/fixtures"
+count = 811
+source = "github.com/bowerbird-si/laravel-rust-semver@d4fca7c29225e2dfa905a94611ce2e09cba97d9a:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
 level = "full"
-verified = 2026-12-19
+verified = 2026-12-30
 
 # ---------------------------------------------------------------------------
 # VersionParser
@@ -285,7 +285,7 @@ tests = [
   "testdata/conformance/comparator.json#cmp-hash-first-keeps-dots",
   "testdata/conformance/comparator.json#cmp-hash-vs-number-then-hash-word",
   "testdata/conformance/comparator.json#cmp-number-vs-hash-separator-words",
-  "testdata/conformance/comparator.json#cmp-wide-numbers-saturate",
+  "testdata/conformance/comparator.json#cmp-wide-numbers-distinct",
 ]
 
 # ---------------------------------------------------------------------------

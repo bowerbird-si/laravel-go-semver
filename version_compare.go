@@ -39,22 +39,13 @@ func wordOrder(word string) int {
 	return wordUnknown
 }
 
-// leadingNumber reads the leading digits of a word as 64-bit PHP does: a value that does not
-// fit in 64 bits saturates at PHP_INT_MAX.
-func leadingNumber(word string) int64 {
-	var value uint64
-	for i := 0; i < len(word); i++ {
-		c := word[i]
-		if !isASCIIDigit(c) {
-			break
-		}
-		digit := uint64(c - '0')
-		if value > (math.MaxInt64-digit)/10 {
-			return math.MaxInt64
-		}
-		value = value*10 + digit
+// leadingNumber returns the significant decimal digits without an integer conversion.
+func leadingNumber(word string) string {
+	i := 0
+	for i < len(word) && isASCIIDigit(word[i]) {
+		i++
 	}
-	return int64(value)
+	return strings.TrimLeft(word[:i], "0")
 }
 
 func isASCIIDigit(c byte) bool {
@@ -69,7 +60,11 @@ func compareWords(a, b string) int {
 	aNumber, bNumber := a != "" && isASCIIDigit(a[0]), b != "" && isASCIIDigit(b[0])
 	switch {
 	case aNumber && bNumber:
-		return cmp.Compare(leadingNumber(a), leadingNumber(b))
+		a, b = leadingNumber(a), leadingNumber(b)
+		if n := cmp.Compare(len(a), len(b)); n != 0 {
+			return n
+		}
+		return cmp.Compare(a, b)
 	case !aNumber && !bNumber:
 		return cmp.Compare(wordOrder(a), wordOrder(b))
 	case aNumber:
@@ -376,9 +371,7 @@ func compareTokens(a, b *tokens) int {
 // VersionCompare compares two version strings using PHP's version_compare
 // ordering rules, returning -1 if a < b, 0 if a == b, and 1 if a > b.
 //
-// PHP equivalent: \version_compare($a, $b) on 64-bit PHP 8.5. PHP 8.5.14 started comparing
-// numbers wider than 64 bits exactly; this follows the pinned PHP 8.5.12, where they saturate at
-// PHP_INT_MAX.
+// PHP equivalent: \version_compare($a, $b) on PHP 8.5.14, including wide numeric parts.
 func VersionCompare(a, b string) int {
 	aEmpty, bEmpty := a == "" || a[0] == 0, b == "" || b[0] == 0
 	switch {
